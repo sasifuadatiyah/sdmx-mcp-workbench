@@ -1,0 +1,13 @@
+.venv/
+.venv.old/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.DS_Store
+.claude/
+.railway/
+# Fetched from the pinned commits in vendor/pins.json by scripts/fetch_mcp_servers.py
+vendor/*/

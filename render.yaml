@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sdmx-mcp-workbench
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: WORKBENCH_RATE_LIMIT_PER_MIN
+        value: "20"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: WORKBENCH_ACCESS_CODE
+        sync: false

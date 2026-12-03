@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDMX MCP Workbench — Live Protocol &amp; Agent X-Ray</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="workbench-shell">
+    <!-- Top Workbench Control Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <rect x="1.5" y="1.5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5 12.5V8.5M9 12.5V5.5M13 12.5V7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <div class="brand-row">
+            <span class="brand-title">SDMX MCP Workbench</span>
+            <span class="pill pill-alpha">ALPHA</span>
+          </div>
+          <span class="brand-sub">Live Protocol &amp; Agent X-Ray</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="control-group" id="tour-target-registry">
+          <label class="control-label" for="registry-select">Registry</label>
+          <select id="registry-select" class="select-control" aria-label="Target SDMX Registry"></select>
+          <button
+            type="button"
+            class="info-btn"
+            data-topic="registry"
+            data-tip="Pick an official SDMX 2.1 registry (.Stat Suite or Fusion Registry) or enter a custom HTTPS URL. Click for guide."
+            aria-label="Explain target registries"
+          >i</button>
+        </div>
+
+        <div id="custom-url-wrap" class="control-group hidden">
+          <label class="control-label" for="custom-url-input">URL</label>
+          <input
+            id="custom-url-input"
+            type="url"
+            class="text-control mono"
+            placeholder="https://sdmx.example.org/rest"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="control-group" id="tour-target-mode">
+          <span class="control-label">Mode</span>
+          <div class="segmented" role="radiogroup" aria-label="SDMX Protocol Mode">
+            <button type="button" class="seg-btn" data-mode="legacy" role="radio" aria-checked="false">
+              Legacy
+            </button>
+            <button type="button" class="seg-btn active" data-mode="pr151" role="radio" aria-checked="true">
+              PR #151
+            </button>
+            <button type="button" class="seg-btn" data-mode="arabic" role="radio" aria-checked="false">
+              Arabic preview
+            </button>
+          </div>
+          <button
+            type="button"
+            class="info-btn"
+            data-topic="mode"
+            data-tip="Legacy runs upstream unicef-drp/sdmx-mcp main. PR #151 runs the submitted fix. Arabic preview adds bilingual EN+AR search and labels on top of PR #151. Each is one pinned commit. Click to learn more."
+            aria-label="Explain the modes"
+          >i</button>
+        </div>
+
+        <div class="control-group" id="tour-target-probe">
+          <button id="probe-btn" type="button" class="btn btn-secondary">
+            <span class="btn-dot"></span>
+            Test Wire
+          </button>
+          <button
+            type="button"
+            class="info-btn"
+            data-topic="wire-probe"
+            data-tip="Run a live zero-API-key SDMX test against the selected registry to inspect raw HTTP headers. Click for details."
+            aria-label="Explain Test Wire probe"
+          >i</button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="walkthrough-btn" type="button" class="btn btn-secondary btn-subtle" title="Start interactive 5-step guided tour">
+          Walkthrough
+        </button>
+        <button id="help-btn" type="button" class="btn btn-help" title="Open Simple & Technical Help Guide">
+          <span class="help-q-mark" aria-hidden="true">?</span>
+          Help
+        </button>
+
+        <div class="topbar-divider" aria-hidden="true"></div>
+
+        <div class="control-group" id="tour-target-key">
+          <button id="settings-btn" type="button" class="btn btn-key">
+            <span id="key-status-dot" class="status-dot status-dot-empty"></span>
+            <span id="key-status-label">Configure Key</span>
+          </button>
+          <button
+            type="button"
+            class="info-btn"
+            data-topic="auth"
+            data-tip="Pick your LLM provider (Anthropic, OpenAI, Gemini, Grok, OpenRouter, AI Gateway, or custom OpenAI-compatible) and paste your API key (kept in this browser tab only). Click for security details."
+            aria-label="Explain API key privacy"
+          >i</button>
+        </div>
+
+        <div class="export-group">
+          <button id="export-md-btn" type="button" class="btn btn-ghost" disabled title="Copy run trace as Markdown">
+            Copy MD
+          </button>
+          <button id="export-json-btn" type="button" class="btn btn-ghost" disabled title="Download complete run trace as JSON">
+            JSON
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace: Analyst Chat (Left) + Resizer + Live Protocol X-Ray Rail (Right) -->
+    <main id="workspace" class="workspace">
+      <!-- Left Column: Analyst Chat -->
+      <section class="pane pane-chat" aria-label="Analyst Conversation">
+        <div class="registry-banner" id="registry-banner">
+          <div class="registry-banner-head">
+            <div class="registry-identity">
+              <span id="banner-name" class="registry-name">Loading registry…</span>
+              <span id="banner-engine" class="pill pill-engine"></span>
+              <span id="banner-badge" class="pill pill-subtle"></span>
+            </div>
+            <code id="banner-url" class="registry-url"></code>
+          </div>
+          <p id="banner-notes" class="registry-notes"></p>
+          <div id="starter-prompts" class="starter-prompts"></div>
+        </div>
+
+        <div id="chat-log" class="chat-log" aria-live="polite">
+          <div class="chat-welcome">
+            <div class="welcome-top">
+              <p class="welcome-kicker">Grounded Official Statistics</p>
+              <button type="button" class="link-btn-accent" id="welcome-tour-btn">Take 30-sec walkthrough →</button>
+            </div>
+            <h1>Ask any question against live official SDMX registries</h1>
+            <p class="welcome-body">
+              Any MCP-compatible AI agent (Claude, OpenAI, Gemini, Grok, OpenRouter, or open-weight models) can connect to <code>sdmx-mcp</code> so it fetches official data instead of guessing. Configure your preferred provider under <strong>Configure Key</strong> and watch every tool call, HTTP header, cache hit, and verified citation stream live on the X-Ray rail.
+            </p>
+            <div class="welcome-hint">
+              <strong>No API key yet?</strong> Click <strong>Test Wire</strong> in the top bar to test any registry live with zero API cost, or click any <span class="inline-info-badge">i</span> icon for a plain-English or technical explanation.
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="composer" autocomplete="off">
+          <div class="composer-bar">
+            <div class="composer-meta">
+              <label class="sr-only" for="model-select">LLM Model</label>
+              <select id="model-select" class="select-compact" aria-label="LLM Model"></select>
+
+              <div class="inline-control">
+                <label class="sr-only" for="tool-profile-select">MCP Tool Surface</label>
+                <select id="tool-profile-select" class="select-compact" aria-label="MCP Tool Surface">
+                  <option value="lean">Lean 10 tools (Low cost)</option>
+                  <option value="full">All 31 tools</option>
+                </select>
+                <button
+                  type="button"
+                  class="info-btn info-btn-sm"
+                  data-topic="tools"
+                  data-tip="Lean sends the 10 core SDMX tools (~64% fewer schema tokens than All 31). Click to learn more."
+                  aria-label="Explain Lean vs All tools"
+                >i</button>
+              </div>
+
+              <div class="inline-control">
+                <label class="steps-inline" for="steps-inline-input">
+                  <span>Max steps</span>
+                  <input id="steps-inline-input" type="number" min="1" max="25" value="8" class="steps-num mono" />
+                </label>
+                <button
+                  type="button"
+                  class="info-btn info-btn-sm"
+                  data-topic="steps"
+                  data-tip="Max reasoning turns before pausing. If reached, you can add extra steps and resume right where Claude left off."
+                  aria-label="Explain max steps"
+                >i</button>
+              </div>
+
+              <div class="inline-control">
+                <label class="checkbox-inline">
+                  <input id="discovery-units-toggle" type="checkbox" checked />
+                  <span>Unit probes</span>
+                </label>
+                <button
+                  type="button"
+                  class="info-btn info-btn-sm"
+                  data-topic="units"
+                  data-tip="On by default, as in the sdmx-mcp server itself. Probes observation-level UNIT_MEASURE during indicator discovery (adds 1 extra SDMX call per flow). Turning it off changes the server setting SDMX_DISCOVERY_UNITS."
+                  aria-label="Explain unit probes"
+                >i</button>
+              </div>
+            </div>
+            <button id="clear-chat-btn" type="button" class="link-btn">Reset chat</button>
+          </div>
+          <div class="composer-input-row">
+            <textarea
+              id="prompt-input"
+              rows="2"
+              placeholder="Ask about GDP, CPI, mortality, or pick a starter chip above."
+              aria-label="Prompt"
+            ></textarea>
+            <button id="send-btn" type="submit" class="btn btn-primary">
+              Run
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Draggable Split Resizer -->
+      <div
+        id="pane-resizer"
+        class="pane-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize chat and X-Ray panels (double-click to reset)"
+        tabindex="0"
+        title="Drag to resize panels · Double-click to reset"
+      >
+        <span class="resizer-grip" aria-hidden="true"></span>
+      </div>
+
+      <!-- Right Column: Live Step-by-Step X-Ray Rail -->
+      <section class="pane pane-xray" id="tour-target-xray" aria-label="Live Protocol X-Ray">
+        <div class="xray-header">
+          <div class="xray-header-left">
+            <span class="xray-kicker">Step-by-Step Protocol X-Ray</span>
+            <button
+              type="button"
+              class="info-btn info-btn-sm"
+              data-topic="xray"
+              data-tip="Real-time view of every Claude turn, MCP tool call, HTTP Accept header, status code, and cache hit."
+              aria-label="Explain Protocol X-Ray"
+            >i</button>
+            <span id="xray-protocol-pill" class="pill pill-pr">PR #151 (submitted fix)</span>
+            <span id="xray-live-badge" class="pill pill-live hidden">Streaming</span>
+          </div>
+          <div class="xray-header-right">
+            <span id="xray-run-id" class="mono muted-xs"></span>
+          </div>
+        </div>
+
+        <!-- Run Economics & Provenance Strip -->
+        <div id="metrics-strip" class="metrics-strip">
+          <div class="metric-cell">
+            <span class="metric-label">MCP Calls</span>
+            <span id="m-tools" class="metric-value">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">SDMX HTTP</span>
+            <span id="m-http" class="metric-value">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Elapsed</span>
+            <span id="m-time" class="metric-value">—</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Run Tokens</span>
+            <span id="m-tokens" class="metric-value">—</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">Run Cost</span>
+            <span id="m-cost" class="metric-value">—</span>
+          </div>
+        </div>
+
+        <!-- Cumulative Session Totals Strip (persists across registry switches) -->
+        <div class="session-strip" aria-label="Session Totals">
+          <div class="session-strip-left">
+            <span class="session-kicker">Session Total</span>
+            <button
+              type="button"
+              class="info-btn info-btn-sm"
+              data-topic="cost"
+              data-tip="Cumulative runs, avg steps, tokens, and estimated USD spend across registries (with 0.1x Anthropic prompt caching)."
+              aria-label="Explain session cost and prompt caching"
+            >i</button>
+            <span class="session-stat"><strong id="s-runs" class="mono">0</strong> runs</span>
+            <span class="session-sep">·</span>
+            <span class="session-stat">Avg <strong id="s-avg-steps" class="mono">—</strong> steps/run</span>
+            <span class="session-sep">·</span>
+            <span class="session-stat"><strong id="s-tokens" class="mono">0</strong> tokens <span id="s-tokens-split" class="muted-xs mono">(0 in / 0 out)</span></span>
+            <span class="session-sep">·</span>
+            <span class="session-stat">Cost <strong id="s-cost" class="mono">$0.0000</strong> <span id="s-avg-cost" class="muted-xs mono"></span></span>
+          </div>
+          <button id="reset-session-btn" type="button" class="link-btn" title="Reset cumulative session counters">
+            Reset totals
+          </button>
+        </div>
+
+        <!-- X-Ray Pipeline Rail -->
+        <div id="xray-rail" class="xray-rail">
+          <div class="xray-empty">
+            <div class="pipeline-diagram">
+              <div class="pipe-node">
+                <span class="pipe-num">01</span>
+                <div>
+                  <strong>Plain-Language Prompt (EN / AR)</strong>
+                  <span>Sent to the AI agent with cached SDMX MCP tool definitions</span>
+                </div>
+              </div>
+              <div class="pipe-node">
+                <span class="pipe-num">02</span>
+                <div>
+                  <strong>AI Agent Selects MCP Tools</strong>
+                  <span><code>search_dataflows</code> → <code>describe_flow</code> → <code>get_single_observation</code></span>
+                </div>
+              </div>
+              <div class="pipe-node">
+                <span class="pipe-num">03</span>
+                <div>
+                  <strong>Exact SDMX Wire Packets</strong>
+                  <span>Inspect real REST URLs, <code>Accept</code> / <code>Accept-Language</code> headers, status codes &amp; cache hits</span>
+                </div>
+              </div>
+              <div class="pipe-node">
+                <span class="pipe-num">04</span>
+                <div>
+                  <strong>Grounded Answer &amp; Provenance</strong>
+                  <span>Verified figure, unit, period, clickable source URL &amp; exact token cost</span>
+                </div>
+              </div>
+            </div>
+            <div class="xray-empty-actions">
+              <button id="empty-probe-btn" type="button" class="btn btn-secondary">
+                Run Zero-Key Wire Probe
+              </button>
+              <button id="empty-help-btn" type="button" class="btn btn-ghost">
+                Open Help &amp; Guide →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Grounded Institutional Footer -->
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span class="footer-author">Built by <strong>Sasi Atiyah</strong> (Advisor)</span>
+        <span class="footer-sep">·</span>
+        <a href="https://github.com/sasifuadatiyah" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="footer-sep">·</span>
+        <a href="https://www.linkedin.com/in/sasi-atiyah/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="footer-sep">·</span>
+        <span class="mono footer-version">v0.4.0-alpha</span>
+        <span class="pill pill-alpha-sm">Alpha Release</span>
+      </div>
+      <div class="footer-right">
+        <span>
+          Built on upstream
+          <a href="https://github.com/unicef-drp/sdmx-mcp" target="_blank" rel="noopener noreferrer">unicef-drp/sdmx-mcp</a>
+          (Yves Jaques, UNICEF Innocenti · MIT)
+        </span>
+        <span class="footer-sep">·</span>
+        <a href="https://github.com/unicef-drp/sdmx-mcp/blob/main/paper/master.md" target="_blank" rel="noopener noreferrer">Ankara Paper</a>
+        <span class="footer-sep">·</span>
+        <button type="button" class="link-btn footer-credits-btn" data-topic="credits">Help &amp; Citations</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Slide-out Help & Explainer Sidebar Drawer -->
+  <div id="help-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="help-drawer" class="help-drawer" aria-label="Help and Explainer Sidebar" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h2>Workbench Guide &amp; Explainer</h2>
+        <p class="drawer-sub">Switch between plain-English and technical explanations at any time.</p>
+      </div>
+      <div class="drawer-head-controls">
+        <div class="segmented" role="radiogroup" aria-label="Explanation Depth">
+          <button type="button" class="depth-btn active" data-depth="simple" aria-checked="true">Simple</button>
+          <button type="button" class="depth-btn" data-depth="technical" aria-checked="false">Technical</button>
+        </div>
+        <button type="button" id="close-help-btn" class="icon-close" aria-label="Close help drawer">×</button>
+      </div>
+    </div>
+
+    <div class="drawer-body">
+      <nav id="help-nav" class="help-nav" aria-label="Help Topics"></nav>
+      <div id="help-content" class="help-content"></div>
+    </div>
+
+    <div class="drawer-foot">
+      <button type="button" id="drawer-walkthrough-btn" class="btn btn-primary">
+        Start Interactive Walkthrough
+      </button>
+      <span class="muted-xs">Tip: click any <span class="inline-info-badge">i</span> icon in the app to jump directly to its topic.</span>
+    </div>
+  </aside>
+
+  <!-- Interactive Guided Walkthrough Spotlight -->
+  <div id="tour-overlay" class="tour-overlay hidden" aria-hidden="true">
+    <div id="tour-highlight" class="tour-highlight"></div>
+    <div id="tour-card" class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <div class="tour-card-head">
+        <span id="tour-step-badge" class="step-badge step-badge-tool">STEP 1 OF 5</span>
+        <button type="button" id="tour-skip-btn" class="link-btn">Skip tour</button>
+      </div>
+      <h3 id="tour-title"></h3>
+      <p id="tour-text"></p>
+      <div class="tour-card-foot">
+        <button type="button" id="tour-prev-btn" class="btn btn-ghost">Back</button>
+        <button type="button" id="tour-next-btn" class="btn btn-primary">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Dialog (Native HTML <dialog>) -->
+  <dialog id="settings-dialog" class="modal">
+    <form method="dialog" class="modal-card" id="settings-form">
+      <div class="modal-head">
+        <div>
+          <h2>LLM Provider &amp; API Key Configuration</h2>
+          <p class="modal-sub">Keys stay in your browser tab's memory (<code>sessionStorage</code>) and are never stored, logged, or passed to MCP workers.</p>
+        </div>
+        <button type="button" id="close-settings-btn" class="icon-close" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field">
+          <label for="provider-select">LLM Provider</label>
+          <select id="provider-select" class="select-control"></select>
+          <span id="provider-notes" class="field-help"></span>
+        </div>
+
+        <div id="provider-base-url-field" class="field hidden">
+          <label for="provider-base-url-input">OpenAI-Compatible Base URL</label>
+          <input
+            id="provider-base-url-input"
+            type="url"
+            class="text-control mono"
+            placeholder="https://api.example.com/v1"
+            autocomplete="off"
+          />
+          <span class="field-help">SSRF-validated public <code>https://</code> endpoint (or local HTTP Ollama when enabled locally).</span>
+        </div>
+
+        <div class="field">
+          <label id="api-key-label" for="api-key-input">Anthropic API Key (Bring Your Own Key)</label>
+          <input
+            id="api-key-input"
+            type="password"
+            class="text-control mono"
+            placeholder="sk-ant-api03-..."
+            autocomplete="off"
+          />
+          <span id="api-key-help" class="field-help">Sent directly in the <code>X-LLM-Key</code> HTTPS header per request. Cleared when you close this tab.</span>
+        </div>
+
+        <div id="custom-model-field" class="field hidden">
+          <label for="custom-model-input">Custom Model ID (optional override)</label>
+          <input
+            id="custom-model-input"
+            type="text"
+            class="text-control mono"
+            placeholder="e.g. gpt-4.1-mini, google/gemini-2.5-pro, qwen3:14b"
+            autocomplete="off"
+          />
+          <span class="field-help">Leave blank to pick from the curated model dropdown in the chat bar.</span>
+        </div>
+
+        <div id="server-key-section" class="server-key-box hidden">
+          <div class="server-key-head">
+            <span class="pill pill-verified">Server Demo Key Available</span>
+            <span id="server-key-note" class="field-help"></span>
+          </div>
+          <div id="passcode-field" class="field hidden">
+            <label for="access-code-input">Shared Demo Passcode</label>
+            <input
+              id="access-code-input"
+              type="password"
+              class="text-control mono"
+              placeholder="Enter demo access passcode"
+              autocomplete="off"
+            />
+            <span class="field-help">Used only if your own provider API key above is blank.</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="max-steps-input">Max Agent Tool Steps per Turn (<span id="max-steps-val" class="mono">8</span> / 25)</label>
+          <input id="max-steps-input" type="range" min="1" max="25" value="8" />
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" id="clear-key-btn" class="btn btn-ghost">Clear Saved Key</button>
+        <div class="modal-foot-right">
+          <button type="button" id="cancel-settings-btn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

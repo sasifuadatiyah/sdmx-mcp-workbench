@@ -1,0 +1,39 @@
+{
+  "_comment": "Each Workbench mode runs the server code of one sdmx-mcp commit: server.py, the sdmx_utils.py it imports and the pyproject.toml it reads for its version, plus theme_prefixes_domain.csv (only read when SDMX_THEME_PREFIX_CSV names it, which the Workbench never does) and LICENSE, kept as provenance. The optional .env, discovery_policy.json and query_dimension_policy.json it looks for do not exist in either commit, so they must be absent here too. scripts/fetch_mcp_servers.py fetches these into vendor/<mode>/; the build and every worker start refuse a folder that differs. To move a mode, change its commit and hashes here, nothing else.",
+  "legacy": {
+    "label": "Legacy: upstream unicef-drp/sdmx-mcp main",
+    "repo": "unicef-drp/sdmx-mcp",
+    "commit": "1fcda807df457e60236b6497f1bf0ca701b9bc36",
+    "files": {
+      "server.py": "1823a0a297104b29bf57f663887af33f4eee4ea447ceb0b002be02cfc0ebb361",
+      "sdmx_utils.py": "eb0c95fd9a4bdcd319d08f36c90bba98235da561f326037a948dc25184bdb4cd",
+      "theme_prefixes_domain.csv": "347c0f945b5d4f6691742c87abb3f9287ee640391dc34c3dfc0915804186b32d",
+      "LICENSE": "dbc50c3cbdc26a18c3c41cef207564e6c0666a52d3036500c4bca9ff77ff4868",
+      "pyproject.toml": "597889a3779f4bf56ceec3428cb3a06423d42d6b77935790c11f584f73387467"
+    }
+  },
+  "pr151": {
+    "label": "PR #151: head of fix/stat-suite-content-negotiation-and-packaging",
+    "repo": "sasifuadatiyah/sdmx-mcp",
+    "commit": "6d19f187e22dc7f57a64549d8c0a755dd3045bca",
+    "files": {
+      "server.py": "871133c2b1ad6176cf869960cdc8e131a5d6933f9aa1a1446dd6a5aabe8a5f6c",
+      "sdmx_utils.py": "eb0c95fd9a4bdcd319d08f36c90bba98235da561f326037a948dc25184bdb4cd",
+      "theme_prefixes_domain.csv": "347c0f945b5d4f6691742c87abb3f9287ee640391dc34c3dfc0915804186b32d",
+      "LICENSE": "dbc50c3cbdc26a18c3c41cef207564e6c0666a52d3036500c4bca9ff77ff4868",
+      "pyproject.toml": "b60289fdefb6e791c9f667517086c673755829972d1164c8d79709e948fac02a"
+    }
+  },
+  "arabic": {
+    "label": "Arabic preview: bilingual EN+AR on top of PR #151",
+    "repo": "sasifuadatiyah/sdmx-mcp",
+    "commit": "87249ded66fee126e152203ca2848d31c533e51d",
+    "files": {
+      "server.py": "ec256910678d35ae3ad12023fa33fcf73723442d276dee5bf7e546bc734e3303",
+      "sdmx_utils.py": "eb0c95fd9a4bdcd319d08f36c90bba98235da561f326037a948dc25184bdb4cd",
+      "theme_prefixes_domain.csv": "347c0f945b5d4f6691742c87abb3f9287ee640391dc34c3dfc0915804186b32d",
+      "LICENSE": "dbc50c3cbdc26a18c3c41cef207564e6c0666a52d3036500c4bca9ff77ff4868",
+      "pyproject.toml": "b60289fdefb6e791c9f667517086c673755829972d1164c8d79709e948fac02a"
+    }
+  }
+}
